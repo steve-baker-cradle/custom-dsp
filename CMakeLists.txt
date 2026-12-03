@@ -115,3 +115,4 @@ function (add_dsp_module_tests folder moduleSources testSources moduleIncludeDir
 endfunction()
 
 add_dsp_module (kijimiCutoffMap)
+add_dsp_module (signMap)
