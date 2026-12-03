@@ -1,0 +1,26 @@
+{
+    "version": 3,
+    "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+    "configurePresets": [
+        {
+            "name": "macos",
+            "displayName": "macOS (Ninja, wasi-sdk)",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/../build-macos-ninja-wasm",
+            "cacheVariables": {
+                "WASI_SDK_PATH": "/Users/steve/externaldev/wasi-sdk-34.0-arm64-macos"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Darwin"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "macos",
+            "configurePreset": "macos"
+        }
+    ]
+}
