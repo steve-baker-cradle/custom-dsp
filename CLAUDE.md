@@ -17,8 +17,10 @@ Custom DSP SDK: 'C:\Users\Public\Documents\Cradle\Engine DSP SDK'
 
 ## Building
 
-The top-level `CMakeLists.txt` builds every module (each module folder has a `cpp/` subfolder added with
-`add_subdirectory`). Each module's `.wasm` is written into its own folder, next to its `main.lua`.
+The top-level `CMakeLists.txt` builds every module. Each module is a folder `<name>/` with its C++ sources in
+`<name>/cpp/` (no CMakeLists.txt there), registered with one `add_dsp_module (<name>)` line in the top-level
+file. That builds every `.cpp` in `<name>/cpp/` into `<name>/<name>.wasm`, next to its `main.lua`, as a target
+named `<name>`.
 
 On macOS, use the `macos` preset from `CMakePresets.json`. It uses Ninja, builds into
 `../build-macos-ninja-wasm`, and expects wasi-sdk at `/Users/steve/externaldev/wasi-sdk-34.0-arm64-macos`:
