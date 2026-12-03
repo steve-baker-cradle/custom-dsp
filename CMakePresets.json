@@ -15,12 +15,30 @@
                 "lhs": "${hostSystemName}",
                 "rhs": "Darwin"
             }
+        },
+        {
+            "name": "windows-vm",
+            "displayName": "Windows VM (Ninja, wasi-sdk)",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/../build-windows-vm-ninja-wasm",
+            "cacheVariables": {
+                "WASI_SDK_PATH": "C:/working/wasi-sdk-34.0-x86_64-windows"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Windows"
+            }
         }
     ],
     "buildPresets": [
         {
             "name": "macos",
             "configurePreset": "macos"
+        },
+        {
+            "name": "windows-vm",
+            "configurePreset": "windows-vm"
         }
     ]
 }
