@@ -6,14 +6,36 @@
 // and the input is clamped so that the output stays between about 2^-125.5 and
 // 2^127.5 (for base 2, an input from -125.5 to 127.49).
 //
-// The work is done four samples at a time with SIMD (see common/SimdMath.h).
-//
-// The module is stateless, so a CustomDSP node can run it with controlRate on.
+// The module is stateless, and is meant to run in a CustomDSP node with controlRate
+// on, which processes only two samples a block: so it uses libm one sample at a
+// time. powMapSIMD does the same four samples at a time, for audio rate.
 
 #include <array>
+#include <cmath>
 #include <string_view>
 #include "CradleWasmModule.h"
-#include "SimdMath.h"
+
+namespace
+{
+    struct PowBase
+    {
+        float (*pow) (float);
+
+        // The input range that keeps the result a finite, normal float: base^x from
+        // 2^-125.5 to 2^127.49
+        float minInput;
+        float maxInput;
+
+        /** log2Base is log2(base) */
+        static constexpr PowBase make (float (*pow) (float), double log2Base) noexcept
+        {
+            return {pow, float (-125.5 / log2Base), float (127.49 / log2Base)};
+        }
+    };
+
+    constexpr double log2e = 1.442695040888963407359924681001892137;
+    constexpr double log2of10 = 3.321928094887362347870319429489390175;
+} // namespace
 
 class powMap
 {
@@ -60,18 +82,20 @@ public:
         const auto base = powBase;
 
         for (auto channel : block)
-            dsp::simd::transform (channel, [&] (v128_t x) { return dsp::simd::pow (x, base); });
+            for (auto& x : channel)
+                x = base.pow (std::isnan (x) ? 0.0f : std::fmin (std::fmax (x, base.minInput), base.maxInput));
     }
 
 private:
+    // In the same order as Base
     static constexpr std::array powBases {
-        dsp::simd::PowBase::fromLn (dsp::simd::ln2),
-        dsp::simd::PowBase::fromLn (1.0),
-        dsp::simd::PowBase::fromLn (dsp::simd::ln10),
+        PowBase::make ([] (float x) { return std::exp2 (x); }, 1.0),
+        PowBase::make ([] (float x) { return std::exp (x); }, log2e),
+        PowBase::make ([] (float x) { return std::pow (10.0f, x); }, log2of10),
     };
 
     cradle::wasm::ParameterValues<Parameter, parameters> values;
-    dsp::simd::PowBase powBase = powBases[static_cast<std::size_t> (Base::e)];
+    PowBase powBase = powBases[static_cast<std::size_t> (Base::e)];
 };
 
 CRADLE_WASM_MODULE (powMap)

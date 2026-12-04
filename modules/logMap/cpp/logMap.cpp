@@ -6,14 +6,15 @@
 // negatives, denormals) or NaN is treated as the smallest normal float, 2^-126
 // (giving -126, about -87.3 or about -37.9), and +inf as the largest float.
 //
-// The work is done four samples at a time with SIMD (see common/SimdMath.h).
-//
-// The module is stateless, so a CustomDSP node can run it with controlRate on.
+// The module is stateless, and is meant to run in a CustomDSP node with controlRate
+// on, which processes only two samples a block: so it uses libm one sample at a
+// time. logMapSIMD does the same four samples at a time, for audio rate.
 
 #include <array>
+#include <cmath>
+#include <limits>
 #include <string_view>
 #include "CradleWasmModule.h"
-#include "SimdMath.h"
 
 class logMap
 {
@@ -52,26 +53,38 @@ public:
     void setParameter (Parameter parameter, float value)
     {
         values.set (parameter, value);
-        logBase = logBases[static_cast<std::size_t> (values[Parameter::base] + 0.5f)];
+        logFunction = logFunctions[static_cast<std::size_t> (values[Parameter::base] + 0.5f)];
     }
 
     void process (cradle::wasm::AudioBlock<maxOutputChannels> block)
     {
-        const auto base = logBase;
+        const auto log = logFunction;
 
         for (auto channel : block)
-            dsp::simd::transform (channel, [&] (v128_t x) { return dsp::simd::log (x, base); });
+            for (auto& x : channel)
+                x = log (clamp (x));
     }
 
 private:
-    static constexpr std::array logBases {
-        dsp::simd::LogBase::fromLn (dsp::simd::ln2),
-        dsp::simd::LogBase::fromLn (1.0),
-        dsp::simd::LogBase::fromLn (dsp::simd::ln10),
+    using LogFunction = float (*) (float);
+
+    // In the same order as Base
+    static constexpr std::array<LogFunction, 3> logFunctions {
+        [] (float x) { return std::log2 (x); },
+        [] (float x) { return std::log (x); },
+        [] (float x) { return std::log10 (x); },
     };
 
+    // The smallest normal float for anything below it (and NaN), and the largest float for +inf
+    static float clamp (float x)
+    {
+        // fmax and fmin return the other argument when one is NaN
+        x = std::fmax (x, std::numeric_limits<float>::min());
+        return std::fmin (x, std::numeric_limits<float>::max());
+    }
+
     cradle::wasm::ParameterValues<Parameter, parameters> values;
-    dsp::simd::LogBase logBase = logBases[static_cast<std::size_t> (Base::e)];
+    LogFunction logFunction = logFunctions[static_cast<std::size_t> (Base::e)];
 };
 
 CRADLE_WASM_MODULE (logMap)
