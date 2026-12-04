@@ -70,14 +70,7 @@ public:
 
     void setParameter (Parameter parameter, float value)
     {
-        switch (parameter)
-        {
-            case Parameter::amount:  amount = value; break;
-            case Parameter::cutoff:  cutoff = value; break;
-            case Parameter::routing: routing = static_cast<Routing> (static_cast<int> (value + 0.5f)); break;
-            case Parameter::count:   break;
-        }
-
+        values.set (parameter, value);
         updateRange();
     }
 
@@ -123,10 +116,10 @@ private:
 
     void computeTargetRange()
     {
-        const auto a = amount;
-        const auto k = cutoff;
+        const auto a = values[Parameter::amount];
+        const auto k = values[Parameter::cutoff];
 
-        switch (routing)
+        switch (static_cast<Routing> (static_cast<int> (values[Parameter::routing] + 0.5f)))
         {
             case Routing::up:
                 targetMin = k;
@@ -153,9 +146,7 @@ private:
         }
     }
 
-    float amount = 0.0f;
-    float cutoff = 0.0f;
-    Routing routing = Routing::off;
+    cradle::wasm::ParameterValues<Parameter, parameters> values;
 
     float targetMin = 0.0f, targetMax = 0.0f;
     float currentMin = 0.0f, currentMax = 0.0f;

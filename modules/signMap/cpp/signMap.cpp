@@ -37,25 +37,21 @@ public:
 
     void setParameter (Parameter parameter, float value)
     {
-        switch (parameter)
-        {
-            case Parameter::positive: positive = value; break;
-            case Parameter::negative: negative = value; break;
-            case Parameter::zero:     zero = value; break;
-            case Parameter::count:    break;
-        }
+        values.set (parameter, value);
     }
 
     void process (cradle::wasm::AudioBlock<maxOutputChannels> block)
     {
+        const auto positive = values[Parameter::positive];
+        const auto negative = values[Parameter::negative];
+        const auto zero = values[Parameter::zero];
+
         for (auto& x : block[0])
             x = x > 0.0f ? positive : (x < 0.0f ? negative : zero);
     }
 
 private:
-    float positive = 1.0f;
-    float negative = -1.0f;
-    float zero = 0.0f;
+    cradle::wasm::ParameterValues<Parameter, parameters> values;
 };
 
 CRADLE_WASM_MODULE (signMap)
