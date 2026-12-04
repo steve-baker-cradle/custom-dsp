@@ -4,61 +4,58 @@
 //   input < 0:  output = negative
 //   otherwise:  output = zero (for 0, -0 and NaN)
 
+#include <array>
+#include <string_view>
 #include "CradleWasmModule.h"
 
 class signMap
 {
 public:
-    static constexpr char name[] = "Sign Map";
-    static constexpr int numInputs = 1;
-    static constexpr int numOutputs = 1;
+    static constexpr std::string_view name = "Sign Map";
+    static constexpr int maxInputChannels = 1;
+    static constexpr int maxOutputChannels = 1;
 
-    // Indices into parameters[], in the same order
+    // The parameters, in the same order as the parameters array; count must stay last
     enum class Parameter
     {
         positive,
         negative,
         zero,
+        count
     };
 
-    static const CradleParameterInfo parameters[];
+    // The ids are what a script calls the parameters, so keep them stable
+    static constexpr std::array parameters {
+        cradle::wasm::continuous ({.id = "positive", .name = "Positive", .min = -1.0f, .max = 1.0f, .defaultValue = 1.0f}),
+        cradle::wasm::continuous ({.id = "negative", .name = "Negative", .min = -1.0f, .max = 1.0f, .defaultValue = -1.0f}),
+        cradle::wasm::continuous ({.id = "zero", .name = "Zero", .min = -1.0f, .max = 1.0f, .defaultValue = 0.0f}),
+    };
 
     void prepare (double, int) {}
 
     void reset() {}
 
-    void setParameter (int index, float value)
+    void setParameter (Parameter parameter, float value)
     {
-        if (index == static_cast<int> (Parameter::positive))
-            positive = value;
-        else if (index == static_cast<int> (Parameter::negative))
-            negative = value;
-        else if (index == static_cast<int> (Parameter::zero))
-            zero = value;
+        switch (parameter)
+        {
+            case Parameter::positive: positive = value; break;
+            case Parameter::negative: negative = value; break;
+            case Parameter::zero:     zero = value; break;
+            case Parameter::count:    break;
+        }
     }
 
-    void process (float* const* channels, int numSamples)
+    void process (cradle::wasm::AudioBlock<maxOutputChannels> block)
     {
-        auto* samples = channels[0];
-
-        for (int i = 0; i < numSamples; ++i)
-        {
-            const auto x = samples[i];
-            samples[i] = x > 0.0f ? positive : (x < 0.0f ? negative : zero);
-        }
+        for (auto& x : block[0])
+            x = x > 0.0f ? positive : (x < 0.0f ? negative : zero);
     }
 
 private:
     float positive = 1.0f;
     float negative = -1.0f;
     float zero = 0.0f;
-};
-
-// The ids are what a script calls the parameters, so keep them stable
-const CradleParameterInfo signMap::parameters[] = {
-    cradle::wasm::continuousParameter ("positive", "Positive", "", -1.0f, 1.0f, 1.0f),
-    cradle::wasm::continuousParameter ("negative", "Negative", "", -1.0f, 1.0f, -1.0f),
-    cradle::wasm::continuousParameter ("zero", "Zero", "", -1.0f, 1.0f, 0.0f),
 };
 
 CRADLE_WASM_MODULE (signMap)

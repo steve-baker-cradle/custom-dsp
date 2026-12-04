@@ -17,21 +17,24 @@
 // output = min + input * (max - min)
 
 #include <algorithm>
+#include <array>
+#include <string_view>
 #include "CradleWasmModule.h"
 
 class kijimiCutoffMap
 {
 public:
-    static constexpr char name[] = "Kijimi Cutoff Map";
-    static constexpr int numInputs = 2;
-    static constexpr int numOutputs = 2;
+    static constexpr std::string_view name = "Kijimi Cutoff Map";
+    static constexpr int maxInputChannels = 2;
+    static constexpr int maxOutputChannels = 2;
 
-    // Indices into parameters[], in the same order
+    // The parameters, in the same order as the parameters array; count must stay last
     enum class Parameter
     {
         amount,
         cutoff,
         routing,
+        count
     };
 
     enum class Routing
@@ -42,7 +45,12 @@ public:
         centre,
     };
 
-    static const CradleParameterInfo parameters[];
+    // The ids are what a script calls the parameters, so keep them stable
+    static constexpr std::array parameters {
+        cradle::wasm::continuous ({.id = "amount", .name = "Amount", .min = 0.0f, .max = 1.0f, .defaultValue = 0.0f}),
+        cradle::wasm::continuous ({.id = "cutoff", .name = "Cutoff", .min = 0.0f, .max = 1.0f, .defaultValue = 0.0f}),
+        cradle::wasm::choice ({.id = "routing", .name = "Routing", .choices = "Off|Up|Down|Centre", .defaultIndex = 0}),
+    };
 
     // How long the range takes to reach new parameter values, whatever the block size
     static constexpr double smoothingSeconds = 0.02;
@@ -60,26 +68,27 @@ public:
         rampRemaining = 0;
     }
 
-    void setParameter (int index, float value)
+    void setParameter (Parameter parameter, float value)
     {
-        if (index == static_cast<int> (Parameter::amount))
-            amount = value;
-        else if (index == static_cast<int> (Parameter::cutoff))
-            cutoff = value;
-        else if (index == static_cast<int> (Parameter::routing))
-            routing = static_cast<Routing> (static_cast<int> (value + 0.5f));
+        switch (parameter)
+        {
+            case Parameter::amount:  amount = value; break;
+            case Parameter::cutoff:  cutoff = value; break;
+            case Parameter::routing: routing = static_cast<Routing> (static_cast<int> (value + 0.5f)); break;
+            case Parameter::count:   break;
+        }
 
         updateRange();
     }
 
-    void process (float* const* channels, int numSamples)
+    void process (cradle::wasm::AudioBlock<maxOutputChannels> block)
     {
-        for (int i = 0; i < numSamples; ++i)
+        for (int i = 0; i < block.getNumSamples(); ++i)
         {
             advanceRamp();
 
-            for (int ch = 0; ch < numOutputs; ++ch)
-                channels[ch][i] = currentMin + channels[ch][i] * (currentMax - currentMin);
+            for (auto channel : block)
+                channel[std::size_t (i)] = currentMin + channel[std::size_t (i)] * (currentMax - currentMin);
         }
     }
 
@@ -153,13 +162,6 @@ private:
     float minStep = 0.0f, maxStep = 0.0f;
     int rampLength = 1;
     int rampRemaining = 0;
-};
-
-// The ids are what a script calls the parameters, so keep them stable
-const CradleParameterInfo kijimiCutoffMap::parameters[] = {
-    cradle::wasm::continuousParameter ("amount", "Amount", "", 0.0f, 1.0f, 0.0f),
-    cradle::wasm::continuousParameter ("cutoff", "Cutoff", "", 0.0f, 1.0f, 0.0f),
-    cradle::wasm::choiceParameter ("routing", "Routing", "Off|Up|Down|Centre", 0),
 };
 
 CRADLE_WASM_MODULE (kijimiCutoffMap)

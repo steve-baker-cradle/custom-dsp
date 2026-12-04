@@ -63,8 +63,8 @@ TEST_CASE ("module info")
     const auto* info = cradle_get_module_info();
     REQUIRE (info != nullptr);
     CHECK (std::strcmp (info->name, "Sign Map") == 0);
-    CHECK (info->num_inputs == 1);
-    CHECK (info->num_outputs == 1);
+    CHECK (info->max_input_channels == 1);
+    CHECK (info->max_output_channels == 1);
     CHECK (info->num_parameters == 3);
 
     SUBCASE ("parameters")

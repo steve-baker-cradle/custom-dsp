@@ -131,8 +131,8 @@ TEST_CASE ("module info")
     const auto* info = cradle_get_module_info();
     REQUIRE (info != nullptr);
     CHECK (std::strcmp (info->name, "Kijimi Cutoff Map") == 0);
-    CHECK (info->num_inputs == 2);
-    CHECK (info->num_outputs == 2);
+    CHECK (info->max_input_channels == 2);
+    CHECK (info->max_output_channels == 2);
     CHECK (info->num_parameters == 3);
 
     SUBCASE ("parameters")
