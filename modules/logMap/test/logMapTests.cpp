@@ -126,6 +126,7 @@ TEST_CASE ("module info")
     CHECK (info->max_input_channels == 2);
     CHECK (info->max_output_channels == 2);
     CHECK (info->num_parameters == 1);
+    CHECK (info->flags == CRADLE_MODULE_STATELESS);
 
     SUBCASE ("parameters")
     {
@@ -293,6 +294,35 @@ TEST_CASE ("a block that isn't a multiple of 4 samples is processed exactly to i
 
             for (int i = 0; i < 16; ++i)
                 CHECK (buffer[i] == (i < size ? 3.0f : 8.0f));
+        }
+    }
+}
+
+//==============================================================================
+// A stateless module may be processed one sample at a time, in any order, as a
+// CustomDSP node with controlRate on does: each sample must give what it gives
+// in a whole block.
+TEST_CASE ("one sample at a time, in any order, matches a whole block")
+{
+    for (auto base : { two, e, ten })
+    {
+        CAPTURE (base);
+        prepare (base);
+
+        constexpr int size = 17;
+        std::vector<float> input (size);
+
+        for (int i = 0; i < size; ++i)
+            input[std::size_t (i)] = 0.01f + 1.37f * float (i * i);
+
+        const auto whole = process (input);
+
+        // 7 is coprime with 17, so this visits every sample once, out of order
+        for (int step = 0; step < size; ++step)
+        {
+            const auto i = std::size_t ((step * 7) % size);
+            CAPTURE (i);
+            CHECK (processOne (input[i]) == whole[i]);
         }
     }
 }

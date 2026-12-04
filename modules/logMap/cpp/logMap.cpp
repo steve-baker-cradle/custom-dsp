@@ -7,6 +7,8 @@
 // (giving -126, about -87.3 or about -37.9), and +inf as the largest float.
 //
 // The work is done four samples at a time with SIMD (see common/SimdMath.h).
+//
+// The module is stateless, so a CustomDSP node can run it with controlRate on.
 
 #include <array>
 #include <string_view>
@@ -19,6 +21,9 @@ public:
     static constexpr std::string_view name = "Log Map";
     static constexpr int maxInputChannels = 2;
     static constexpr int maxOutputChannels = 2;
+
+    // Each output sample depends only on the input sample at the same position and the base
+    static constexpr bool stateless = true;
 
     // The parameters, in the same order as the parameters array; count must stay last
     enum class Parameter

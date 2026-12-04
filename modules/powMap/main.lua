@@ -62,6 +62,9 @@ local function makeCustomDSP()
         }
     end
 
+    -- The module is stateless, so it need only process the first and last samples of each block
+    props.controlRate = 1
+
     return audio.CustomDSP(props)
 end
 
