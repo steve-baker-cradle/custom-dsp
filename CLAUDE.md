@@ -19,7 +19,8 @@ Custom DSP SDK: 'C:\Users\Public\Documents\Cradle\Engine DSP SDK'
 
 The top-level `CMakeLists.txt` builds every module, using the helpers in `cmake/helpers.cmake`. Each module
 is a folder `modules/<name>/` with its C++ sources in `modules/<name>/cpp/` (no CMakeLists.txt there),
-registered with one `add_dsp_module (<name>)` line in the top-level file. That builds every `.cpp` in
+registered with one `add_dsp_module (<name>)` line in the top-level file. Headers shared by several modules
+(such as `SimdMath.h`, SIMD log and pow) live in `common/`, which is on every module's include path. That builds every `.cpp` in
 `modules/<name>/cpp/` into `modules/<name>/<name>.wasm`, next to its `main.lua`, as a target named `<name>`.
 
 On macOS, use the `macos` preset from `CMakePresets.json`. It uses Ninja, builds into

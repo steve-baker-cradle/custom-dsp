@@ -30,3 +30,5 @@ include (cmake/helpers.cmake)
 
 add_dsp_module (kijimiCutoffMap)
 add_dsp_module (signMap)
+add_dsp_module (logMap)
+add_dsp_module (powMap)

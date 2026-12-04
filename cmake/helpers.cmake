@@ -4,12 +4,16 @@
 
 get_filename_component (DSP_REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 
+# Headers shared by the modules (e.g. SimdMath.h), on every module's include path
+set (DSP_COMMON_DIR "${DSP_REPO_ROOT}/common")
+file (GLOB DSP_COMMON_HEADERS CONFIGURE_DEPENDS "${DSP_COMMON_DIR}/*.h")
+
 #==============================================================================
 # add_dsp_module (<folder>)
 #
 # Builds modules/<folder>/<folder>.wasm from every .cpp in modules/<folder>/cpp, as a
-# target named <folder>. Headers in modules/<folder>/cpp are dependencies, so editing one
-# rebuilds the module. If the module has a modules/<folder>/test folder, also adds its
+# target named <folder>. Headers in modules/<folder>/cpp and in common/ are on the include
+# path and are dependencies, so editing one rebuilds the module. If the module has a modules/<folder>/test folder, also adds its
 # tests (see add_dsp_module_tests below).
 #
 # Re-run the configure step (or just build: the globs re-check) after adding or removing files.
@@ -26,8 +30,8 @@ function (add_dsp_module folder)
 
     add_cradle_wasm_module (${folder}
         SOURCES ${sources}
-        INCLUDE_DIRS "${sourceDir}"
-        DEPENDS ${headers}
+        INCLUDE_DIRS "${sourceDir}" "${DSP_COMMON_DIR}"
+        DEPENDS ${headers} ${DSP_COMMON_HEADERS}
         OUTPUT_DIRECTORY "${moduleDir}")
 
     file (GLOB testSources CONFIGURE_DEPENDS "${moduleDir}/test/*.cpp")
@@ -86,9 +90,9 @@ function (add_dsp_module_tests folder moduleSources testSources moduleIncludeDir
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${outputDir}"
         COMMAND "${CRADLE_WASI_CLANGXX}" ${CRADLE_TEST_FLAGS}
                 "-I${CRADLE_WASM_SDK_INCLUDE_DIR}" -iquote "${CRADLE_WASM_API_INCLUDE_DIR}"
-                "-I${moduleIncludeDir}" "-I${DOCTEST_INCLUDE_DIR}"
+                "-I${moduleIncludeDir}" "-I${DSP_COMMON_DIR}" "-I${DOCTEST_INCLUDE_DIR}"
                 -o "${output}" ${moduleSources} ${testSources}
-        DEPENDS ${moduleSources} ${testSources} ${moduleHeaders} ${testHeaders}
+        DEPENDS ${moduleSources} ${testSources} ${moduleHeaders} ${testHeaders} ${DSP_COMMON_HEADERS}
                 "${CRADLE_WASM_API_HEADER}" "${DOCTEST_INCLUDE_DIR}/doctest/doctest.h"
         COMMENT "Compiling ${folder}Tests.wasm with wasi-sdk"
         VERBATIM)
